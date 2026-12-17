@@ -53,7 +53,7 @@ See also [sample.py](https://github.com/greentracery/SimpleDES/blob/main/sample.
 See also [pyDEC documentation](https://github.com/twhiteman/pyDes)
 
 ## Build:
-```python setup.py sdist``` (or ```python -m build --sdist```).
+```python3 setup.py sdist``` (or ```python3 -m build --sdist```).
 
 ## Run tests:
     - compability test: ```python3 -m unittest test_compatibility.py```
