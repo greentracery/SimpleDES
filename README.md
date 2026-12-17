@@ -4,7 +4,7 @@ Homepage: https://github.com/greentracery/SimpleDES
     
 ## Requirements:
     
-    - Python >= 3.5
+    - Python >= 3.6
 
     - pyDES
 
@@ -39,3 +39,6 @@ See also [sample.py](https://github.com/greentracery/SimpleDES/blob/main/sample.
 ## Ext.documentation:
 
 See also [pyDEC documentation](https://github.com/twhiteman/pyDes)
+
+## Build:
+```python setup.py sdist``` (or ```python -m build --sdist```).

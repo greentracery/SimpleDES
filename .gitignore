@@ -128,4 +128,8 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
+snapshots/*.*
 
+# Old and bak files
+*.old
+*.bak
