@@ -26,23 +26,23 @@ Homepage: https://github.com/greentracery/SimpleDES
     
     import random
     
-    passphrase = "ThisIsVeryLongPassPhraseForChiperKey"
+    passphrase = "ThisIsVeryLongPassPhraseForChiperKey" # the longer, the better
     
-    bias = random.randint(0, len(passphrase))
+    bias = random.randint(0, len(passphrase)) 
     
     from simpledes.simpledes import Des, TripleDes
     
     c1 = Des(passphrase, bias) 
     
-    encrypted_data = c1.encrypt(source_data [, b64=True|False])
+    encrypted_data = c1.encrypt(source_data, b64=True) # b64=True sais that output must be encoded in base64
     
-    source_data = c1.decrypt(encrypted_data [, b64=True|False])
+    source_data = c1.decrypt(encrypted_data, b64=True) # b64=True sais that input encoded in base64
 
     c2 = TripleDes(passphrase, bias)
     
-    encrypted_data = c2.encrypt(source_data [, b64=True|False])
+    encrypted_data = c2.encrypt(source_data, b64=True) # b64=True sais that output must be encoded in base64
     
-    source_data = c2.decrypt(encrypted_data [, b64=True|False])
+    source_data = c2.decrypt(encrypted_data, b64=True) # b64=True sais that input encoded in base64
     
 ```
 
