@@ -16,94 +16,101 @@
 # See also pyDEC documentation on https://github.com/twhiteman/pyDes
 #
 
-import pyDes
-import hashlib
 import base64
-from typing import Union
+import hashlib
 from abc import ABC, abstractmethod
+from typing import Optional, Union
 
-class Crypton(ABC): #Prohibits the creation of the class object directly
-    """ 
-        Abstract class for SimpleDES encoder-decoder.
-        SimpleDES is the simplest wrapper for pyDES library
-        
-        method: encrypt(scr_data, b64=False): returns encrypted data
-        method: decrypt(enc_data, b64=False, encoding='UTF-8'): returns decrypted data
+import pyDes
+
+class Crypton(ABC):
     """
-    k = None
-    IV = "\0\0\0\0\0\0\0\0" # Initial Value for CBC mode
-    
-    @classmethod
+    Abstract base class for SimpleDES encoder-decoder.
+    SimpleDES is a simple wrapper for the pyDes library.
+    """
+
+    IV = b"\0\0\0\0\0\0\0\0"  # Initial Value for CBC mode
+
+    def __init__(self, passphrase: str, bias: int = 0) -> None:
+        self.k = self._create_cipher(passphrase, bias)
+
     @abstractmethod
-    def __init__(self): 
-        pass
-    
-    def encrypt(self, src_data, b64: bool = False):
+    def _create_cipher(self, passphrase: str, bias: int):
+        """Creates and returns a configured pyDes cipher instance."""
+
+    @staticmethod
+    def _derive_key(passphrase: str, key_length: int, bias: int = 0) -> bytes:
         """
-            This method return encryptrd data.
-            
-            :param src_data: Original data that must be encrypted 
-            :param b64: Return encrypted result encoded in base64 (optional, default False)
-            :return: Encrypted data
+        Generates a key of exact `key_length` bytes from the passphrase.
+        Preserves backward-compatible SHA-512 hex slice behavior.
         """
+        if not passphrase or not passphrase.strip():
+            raise ValueError("Passphrase can't be empty")
+        if bias < 0:
+            raise ValueError("Bias must be a non-negative integer")
+        
+        keyphrase = hashlib.sha512(passphrase.strip().encode("utf-8")).hexdigest()
+        max_offset = len(keyphrase) - key_length
+        if bias > max_offset:
+            bias = bias % max_offset
+        
+        return keyphrase.encode("ascii")[bias : key_length + bias]
+        
+    def encrypt(self, src_data: Union[str, bytes], b64: bool = False) -> bytes:
+        """
+        Encrypts source data.
+        
+        :param src_data: Original string or bytes to encrypt
+        :param b64: Return encrypted result encoded in base64 (default False)
+        :return: Encrypted bytes
+        """
+        if isinstance(src_data, str):
+            src_data = src_data.encode("utf-8")
+        
         enc_data = self.k.encrypt(src_data)
         if b64:
             return base64.b64encode(enc_data)
         return enc_data
-
-    def decrypt(self, enc_data, b64: bool = False, encoding: Union[str, None] = 'UTF-8'):
+        
+    def decrypt(
+        self,
+        enc_data: Union[str, bytes],
+        b64: bool = False,
+        encoding: Optional[str] = "UTF-8",
+    ) -> Union[str, bytes]:
         """
-            This method returns the decrypted data
-            
-            :param enc_data: Encrypted data that must be decrypted 
-            :param b64: Encrypted data encoded in base64 (optional, default False)
-            :param encodind: Encoding of decrypted data (optional, default UTF-8)
-            :return: Decrypted data
+        Decrypts encrypted data.
+
+        :param enc_data: Encrypted data to decrypt
+        :param b64: Whether input data is base64-encoded (default False)
+        :param encoding: Text encoding for output (default 'UTF-8'). Pass None to get raw bytes.
+        :return: Decrypted string or raw bytes if encoding is None
         """
         if b64:
             enc_data = base64.b64decode(enc_data)
-        data = self.k.decrypt(enc_data) 
-        return data.decode(encoding) # bytearray -> string
+        
+        data = self.k.decrypt(enc_data)
+        if encoding is None:
+            return data
+        return data.decode(encoding)
+        
 
 class Des(Crypton):
-    """ Implementation for DES encoder-decoder """
-    def __init__(self, passphrase: str, bias: Union[int, None] = 0):
-        """
-            Creates an instance of an object 
-            
-            :param passphrase: Text string to generate the key 
-            :param bias: Starting offset to randomize key generation from a text string (optional, default 0)
-            :raises Exception: raises an exception
-        """
-        if len(passphrase) == 0:
-            raise Exception ("Passphrase can't be empty")
-        # create a hash to obtain a key phrase of maximum length for generating a key, regardless of the original one:
-        keyphrase = hashlib.sha512(passphrase.encode().strip()).hexdigest()
-        keylenght = 8 # Key must be exactly 8 bytes long. See pyDES documentation;
-        # use the bias value to randomize the creation of the key from the passphrase:
-        if bias > (len(keyphrase) - keylenght):
-            bias = bias % (len(keyphrase) - keylenght)
-        key = keyphrase.encode()[bias:(keylenght + bias)] 
-        self.k = pyDes.des(key, pyDes.CBC, self.IV, pad=None, padmode=pyDes.PAD_PKCS5)
+    """Implementation for DES encoder-decoder."""
+    
+    KEY_LENGTH = 8
+    
+    def _create_cipher(self, passphrase: str, bias: int = 0):
+        key = self._derive_key(passphrase, self.KEY_LENGTH, bias)
+        return pyDes.des(key, pyDes.CBC, self.IV, pad=None, padmode=pyDes.PAD_PKCS5)
+
 
 class TripleDes(Crypton):
-    """ Implementation for TripleDES encoder-decoder """
-    def __init__(self, passphrase: str, bias: Union[int, None] = 0):
-        """
-            Creates an instance of an object 
-            
-            :param passphrase: Text string to generate the key 
-            :param bias: Starting offset to randomize key generation from a text string (optional, default 0)
-            :raises Exception: raises an exception
-        """
-        if len(passphrase) == 0:
-            raise Exception ("Passphrase can't be empty")
-        # create a hash to obtain a key phrase of maximum length for generating a key, regardless of the original one:
-        keyphrase = hashlib.sha512(passphrase.encode().strip()).hexdigest()
-        keylenght = 24 # Use DES-EDE3 method when a 24 byte key is supplied.
-        # use the bias value to randomize the creation of the key from the passphrase:
-        if bias > (len(keyphrase) - keylenght):
-            bias = bias % (len(keyphrase) - keylenght)
-        key = keyphrase.encode()[bias:(keylenght + bias)] 
-        self.k = pyDes.triple_des(key, pyDes.CBC, self.IV, pad=None, padmode=pyDes.PAD_PKCS5)
+    """Implementation for TripleDES encoder-decoder."""
+    
+    KEY_LENGTH = 24
+    
+    def _create_cipher(self, passphrase: str, bias: int = 0):
+        key = self._derive_key(passphrase, self.KEY_LENGTH, bias)
+        return pyDes.triple_des(key, pyDes.CBC, self.IV, pad=None, padmode=pyDes.PAD_PKCS5)
     

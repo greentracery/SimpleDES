@@ -1,5 +1,11 @@
 # SimpleDES - the simplest wrapper for pyDES library
 
+A simple library (acting as a wrapper around pyDES) that implements basic symmetric encryption using the DES and TripleDES algorithms, 
+with the generation of a one-time key derived from a passphrase based on a specified offset.
+
+Простая библиотека (как обертка над pyDES), реализующая несложное симметиричное шифрование по алгоритмам DES, TripleDES 
+с генерацией разового ключа из парольной фразы по заданному смещению
+
 Homepage: https://github.com/greentracery/SimpleDES
     
 ## Requirements:
@@ -18,15 +24,21 @@ Homepage: https://github.com/greentracery/SimpleDES
 
 ```python
     
+    import random
+    
+    passphrase = "ThisIsVeryLongPassPhraseForChiperKey"
+    
+    bias = random.randint(0, len(passphrase))
+    
     from simpledes.simpledes import Des, TripleDes
     
-    c1 = Des("passphrase" [, bias=[0..n]) 
+    c1 = Des(passphrase, bias) 
     
     encrypted_data = c1.encrypt(source_data [, b64=True|False])
     
     source_data = c1.decrypt(encrypted_data [, b64=True|False])
 
-    c2 = TripleDes("passphrase" [, bias=0..n])
+    c2 = TripleDes(passphrase, bias)
     
     encrypted_data = c2.encrypt(source_data [, b64=True|False])
     
@@ -42,3 +54,10 @@ See also [pyDEC documentation](https://github.com/twhiteman/pyDes)
 
 ## Build:
 ```python setup.py sdist``` (or ```python -m build --sdist```).
+
+## Run tests:
+    - compability test: ```python3 -m unittest test_compatibility.py```
+    
+    - encryption\decryption test:  ```python3 -m unittest test_encrypt_decrypt.py```
+    
+    - all: ```python3 -m unittest discover```
